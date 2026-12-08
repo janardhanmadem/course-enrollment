@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: course-enrollment
+  mvc:
+    problemdetails:
+      enabled: true
+
+# Seed data for the single in-memory offering. State is lost when the process exits.
+registration:
+  offering:
+    id: CS101
+    capacity: 2
+    prerequisite-ids: [MATH100]
+  learners:
+    - id: alice
+      completed-prerequisite-ids: [MATH100]
+    - id: bob
+      completed-prerequisite-ids: [MATH100]
+    - id: carol
+      completed-prerequisite-ids: [MATH100]
+    - id: erin
+      completed-prerequisite-ids: [MATH100]
+    - id: dave
+      completed-prerequisite-ids: []
