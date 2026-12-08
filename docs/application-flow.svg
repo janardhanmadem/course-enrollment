@@ -1,0 +1,286 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 840" width="1200" height="840" role="img" aria-labelledby="t d">
+  <title id="t">Course registration and waitlist: application flow</title>
+  <desc id="d">Animated diagram. 1: a request travels from the client through RegistrationController and RegistrationService, which holds one lock, to InMemoryRepository, and the result returns as an HTTP code. 2: enrollment checks run in order: valid request, offering and learner exist, not already enrolled or waitlisted, prerequisites met; then a free seat gives 201 ENROLLED, otherwise 202 WAITLISTED; failures give 400, 404, 409 or 422 and change nothing. 3: a drop checks the learner is enrolled (else 409 NOT_ENROLLED), removes the enrollment, then scans the waitlist earliest first, skipping but keeping ineligible learners, and promotes the first eligible one; if none is eligible the seat stays open.</desc>
+
+  <style>
+    .sans { font-family: "Segoe UI", -apple-system, Helvetica, Arial, sans-serif; }
+    .mono { font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; }
+    .h1 { font-size: 24px; font-weight: 700; fill: #0f172a; }
+    .sub { font-size: 14px; fill: #475569; }
+    .lane { font-size: 15px; font-weight: 700; fill: #0f172a; }
+    .route { font-size: 12px; fill: #475569; }
+    .bt { font-size: 15px; font-weight: 600; fill: #0f172a; }
+    .bs { font-size: 12px; fill: #475569; }
+    .step { font-size: 13.5px; fill: #0f172a; }
+    .chip { font-size: 11px; font-weight: 700; }
+    .lbl { font-size: 11px; font-weight: 600; fill: #64748b; }
+    .note { font-size: 12.5px; fill: #475569; }
+    .line { stroke: #94a3b8; stroke-width: 1.6; fill: none; }
+
+    .ok   { fill: #dcfce7; stroke: #16a34a; }  .okT   { fill: #14532d; }
+    .wait { fill: #fef3c7; stroke: #d97706; }  .waitT { fill: #78350f; }
+    .err  { fill: #fee2e2; stroke: #dc2626; }  .errT  { fill: #7f1d1d; }
+
+    .anim { animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+    .tok  { opacity: 0; }
+
+    /* 1 - request path (5 s loop) */
+    .req { animation: req 5s infinite linear; }
+    .res { animation: res 5s infinite linear; }
+    @keyframes req { 0% { transform: translate(258px,163px); opacity: 0 }
+                     6% { opacity: 1 }
+                     42% { transform: translate(982px,163px); opacity: 1 }
+                     48%,100% { transform: translate(982px,163px); opacity: 0 } }
+    @keyframes res { 0%,50% { transform: translate(982px,189px); opacity: 0 }
+                     56% { opacity: 1 }
+                     92% { transform: translate(258px,189px); opacity: 1 }
+                     100% { transform: translate(258px,189px); opacity: 0 } }
+    .lock { animation: pulse 5s infinite; transform-origin: 885px 152px; }
+    @keyframes pulse { 0%,30%,60%,100% { transform: scale(1) } 45% { transform: scale(1.25) } }
+
+    /* 2 - enroll: three tokens, 9 s loop, staggered 3 s */
+    .tA { animation: toEnrolled 9s infinite; }
+    .tB { animation: toWaitlisted 9s infinite 3s; }
+    .tC { animation: toPrereq 9s infinite 6s; }
+    @keyframes toEnrolled { 0% { transform: translate(205px,316px); opacity: 0 }
+                            3% { opacity: 1 }
+                            24% { transform: translate(205px,618px) }
+                            30% { transform: translate(185px,690px); opacity: 1 }
+                            34%,100% { transform: translate(185px,690px); opacity: 0 } }
+    @keyframes toWaitlisted { 0% { transform: translate(205px,316px); opacity: 0 }
+                              3% { opacity: 1 }
+                              24% { transform: translate(205px,618px) }
+                              30% { transform: translate(445px,690px); opacity: 1 }
+                              34%,100% { transform: translate(445px,690px); opacity: 0 } }
+    @keyframes toPrereq { 0% { transform: translate(205px,316px); opacity: 0 }
+                          3% { opacity: 1 }
+                          20% { transform: translate(205px,548px) }
+                          28% { transform: translate(472px,548px); opacity: 1 }
+                          32%,100% { transform: translate(472px,548px); opacity: 0 } }
+    .hA { animation: hit 9s infinite; }
+    .hB { animation: hit 9s infinite 3s; }
+    .hC { animation: hitEarly 9s infinite 6s; }
+    @keyframes hit { 0%,28% { opacity: 0 } 32% { opacity: 1 } 44%,100% { opacity: 0 } }
+    @keyframes hitEarly { 0%,26% { opacity: 0 } 30% { opacity: 1 } 42%,100% { opacity: 0 } }
+
+    /* 3 - drop and promotion (9 s loop) */
+    .tD { animation: dropDown 9s infinite; }
+    @keyframes dropDown { 0% { transform: translate(780px,316px); opacity: 0 }
+                          3% { opacity: 1 }
+                          28% { transform: translate(780px,548px); opacity: 1 }
+                          32%,100% { transform: translate(780px,548px); opacity: 0 } }
+    .seat { animation: seat 9s infinite; }
+    @keyframes seat { 0%,14% { opacity: 0 } 18% { opacity: 1 } 30%,100% { opacity: 0 } }
+    .scan { animation: scan 9s infinite; }
+    @keyframes scan { 0%,32% { transform: translate(646px,586px); opacity: 0 }
+                      35% { transform: translate(646px,586px); opacity: 1 }
+                      45% { transform: translate(646px,586px) }
+                      51% { transform: translate(780px,586px); opacity: 1 }
+                      62% { transform: translate(780px,586px); opacity: 1 }
+                      65%,100% { transform: translate(780px,586px); opacity: 0 } }
+    .skip { animation: skip 9s infinite; }
+    @keyframes skip { 0%,37% { opacity: 0 } 40% { opacity: 1 } 49% { opacity: 1 } 53%,100% { opacity: 0 } }
+    .elig { animation: elig 9s infinite; }
+    @keyframes elig { 0%,51% { opacity: 0 } 54% { opacity: 1 } 64% { opacity: 1 } 68%,100% { opacity: 0 } }
+    .tE { animation: promote 9s infinite; }
+    @keyframes promote { 0%,60% { transform: translate(844px,650px); opacity: 0 }
+                         63% { opacity: 1 }
+                         71% { transform: translate(895px,698px); opacity: 1 }
+                         74%,100% { transform: translate(895px,698px); opacity: 0 } }
+    .hP { animation: hitP 9s infinite; }
+    @keyframes hitP { 0%,69% { opacity: 0 } 73% { opacity: 1 } 86%,100% { opacity: 0 } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim, .req, .res, .lock, .tA, .tB, .tC, .tD, .tE, .hA, .hB, .hC, .hP, .seat, .scan, .skip, .elig { animation: none !important; }
+      .tok, .hl { opacity: 0 !important; }
+    }
+  </style>
+
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#94a3b8"/>
+    </marker>
+  </defs>
+
+  <!-- card -->
+  <rect x="1" y="1" width="1198" height="838" rx="16" fill="#f8fafc" stroke="#e2e8f0" stroke-width="2"/>
+  <text x="40" y="50" class="sans h1">Course Registration &amp; Waitlist: how a request flows</text>
+  <text x="40" y="76" class="sans sub">One offering · Java 21 / Spring Boot · every business rule runs inside RegistrationService under one lock</text>
+
+  <!-- ================= 1. REQUEST PATH ================= -->
+  <text x="40" y="118" class="sans lane">1 · Request path</text>
+
+  <rect x="40" y="132" width="218" height="84" rx="12" fill="#f1f5f9" stroke="#64748b" stroke-width="1.6"/>
+  <text x="149" y="166" text-anchor="middle" class="sans bt">Client</text>
+  <text x="149" y="188" text-anchor="middle" class="sans bs">curl · JSON over HTTP</text>
+
+  <rect x="330" y="132" width="250" height="84" rx="12" fill="#eef2ff" stroke="#6366f1" stroke-width="1.6"/>
+  <text x="455" y="160" text-anchor="middle" class="sans bt">RegistrationController</text>
+  <text x="455" y="181" text-anchor="middle" class="sans bs">/api/v1 · validates request shape</text>
+  <text x="455" y="200" text-anchor="middle" class="sans bs">maps result → HTTP status</text>
+
+  <rect x="652" y="132" width="258" height="84" rx="12" fill="#ecfeff" stroke="#0891b2" stroke-width="1.6"/>
+  <text x="772" y="160" text-anchor="middle" class="sans bt">RegistrationService</text>
+  <text x="772" y="181" text-anchor="middle" class="sans bs">all rules · typed results</text>
+  <text x="772" y="200" text-anchor="middle" class="sans bs">one ReentrantLock per call</text>
+  <g class="lock">
+    <path d="M879,150 v-5 a6,6 0 0 1 12,0 v5" fill="none" stroke="#0e7490" stroke-width="2"/>
+    <rect x="875" y="150" width="20" height="15" rx="3" fill="#0e7490"/>
+  </g>
+
+  <rect x="982" y="132" width="178" height="84" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="1.6"/>
+  <text x="1071" y="160" text-anchor="middle" class="sans bt">InMemoryRepository</text>
+  <text x="1071" y="181" text-anchor="middle" class="sans bs">enrolled list</text>
+  <text x="1071" y="200" text-anchor="middle" class="sans bs">waitlist (FIFO)</text>
+
+  <line x1="258" y1="163" x2="326" y2="163" class="line" marker-end="url(#arr)"/>
+  <line x1="580" y1="163" x2="648" y2="163" class="line" marker-end="url(#arr)"/>
+  <line x1="910" y1="163" x2="978" y2="163" class="line" marker-end="url(#arr)"/>
+  <line x1="326" y1="189" x2="262" y2="189" class="line" marker-end="url(#arr)"/>
+  <line x1="648" y1="189" x2="584" y2="189" class="line" marker-end="url(#arr)"/>
+  <line x1="978" y1="189" x2="914" y2="189" class="line" marker-end="url(#arr)"/>
+  <text x="292" y="156" text-anchor="middle" class="sans lbl">request</text>
+  <text x="292" y="205" text-anchor="middle" class="sans lbl">result</text>
+  <text x="600" y="238" text-anchor="middle" class="sans note">The lock wraps each whole operation, so concurrent requests can never over-fill the course or double-promote.</text>
+
+  <circle r="7" fill="#6366f1" class="tok req"/>
+  <circle r="7" fill="#16a34a" class="tok res"/>
+
+  <!-- ================= 2. ENROLL ================= -->
+  <rect x="24" y="256" width="566" height="560" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="44" y="286" class="sans lane">2 · Enroll</text>
+  <text x="140" y="286" class="mono route">POST /offerings/{id}/enrollments</text>
+
+  <!-- spine -->
+  <line x1="205" y1="361" x2="205" y2="381" class="line" marker-end="url(#arr)"/>
+  <line x1="205" y1="431" x2="205" y2="451" class="line" marker-end="url(#arr)"/>
+  <line x1="205" y1="501" x2="205" y2="521" class="line" marker-end="url(#arr)"/>
+  <line x1="205" y1="571" x2="205" y2="591" class="line" marker-end="url(#arr)"/>
+  <text x="213" y="376" class="sans lbl">yes</text>
+  <text x="213" y="446" class="sans lbl">yes</text>
+  <text x="213" y="516" class="sans lbl">no</text>
+  <text x="213" y="586" class="sans lbl">yes</text>
+
+  <g class="sans">
+    <rect x="70" y="315" width="270" height="46" rx="23" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="205" y="343" text-anchor="middle" class="step">Request valid?</text>
+    <rect x="70" y="385" width="270" height="46" rx="23" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="205" y="413" text-anchor="middle" class="step">Offering and learner exist?</text>
+    <rect x="70" y="455" width="270" height="46" rx="23" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="205" y="483" text-anchor="middle" class="step">Already enrolled or waitlisted?</text>
+    <rect x="70" y="525" width="270" height="46" rx="23" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="205" y="553" text-anchor="middle" class="step">Prerequisites met?</text>
+    <rect x="70" y="595" width="270" height="46" rx="23" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="205" y="623" text-anchor="middle" class="step">Seat free?</text>
+  </g>
+
+  <!-- rejection branches -->
+  <line x1="340" y1="338" x2="371" y2="338" class="line" marker-end="url(#arr)"/>
+  <line x1="340" y1="408" x2="371" y2="408" class="line" marker-end="url(#arr)"/>
+  <line x1="340" y1="478" x2="371" y2="478" class="line" marker-end="url(#arr)"/>
+  <line x1="340" y1="548" x2="371" y2="548" class="line" marker-end="url(#arr)"/>
+  <text x="355" y="331" text-anchor="middle" class="sans lbl">no</text>
+  <text x="355" y="401" text-anchor="middle" class="sans lbl">no</text>
+  <text x="355" y="471" text-anchor="middle" class="sans lbl">yes</text>
+  <text x="355" y="541" text-anchor="middle" class="sans lbl">no</text>
+
+  <g class="mono">
+    <rect x="375" y="318" width="195" height="40" rx="10" class="err" stroke-width="1.4"/>
+    <text x="472" y="342" text-anchor="middle" class="chip errT">400 · INVALID_REQUEST</text>
+    <rect x="375" y="388" width="195" height="40" rx="10" class="err" stroke-width="1.4"/>
+    <text x="472" y="412" text-anchor="middle" class="chip errT">404 · UNKNOWN_*</text>
+    <rect x="375" y="458" width="195" height="40" rx="10" class="err" stroke-width="1.4"/>
+    <text x="472" y="482" text-anchor="middle" class="chip errT">409 · ALREADY_*</text>
+    <rect x="375" y="528" width="195" height="40" rx="10" class="err" stroke-width="1.4"/>
+    <text x="472" y="552" text-anchor="middle" class="chip errT">422 · PREREQUISITES_NOT_MET</text>
+    <rect x="375" y="528" width="195" height="40" rx="10" fill="none" stroke="#dc2626" stroke-width="4" class="hl hC" opacity="0"/>
+  </g>
+
+  <!-- final outcomes -->
+  <line x1="195" y1="641" x2="187" y2="676" class="line" marker-end="url(#arr)"/>
+  <line x1="250" y1="641" x2="420" y2="676" class="line" marker-end="url(#arr)"/>
+  <text x="176" y="664" class="sans lbl">yes</text>
+  <text x="345" y="652" class="sans lbl">no</text>
+  <g class="mono">
+    <rect x="70" y="680" width="230" height="52" rx="12" class="ok" stroke-width="1.5"/>
+    <text x="185" y="702" text-anchor="middle" class="chip okT" style="font-size:12.5px">201 · ENROLLED</text>
+    <text x="185" y="721" text-anchor="middle" class="sans bs">seat taken</text>
+    <rect x="70" y="680" width="230" height="52" rx="12" fill="none" stroke="#16a34a" stroke-width="4" class="hl hA" opacity="0"/>
+    <rect x="320" y="680" width="250" height="52" rx="12" class="wait" stroke-width="1.5"/>
+    <text x="445" y="702" text-anchor="middle" class="chip waitT" style="font-size:12.5px">202 · WAITLISTED</text>
+    <text x="445" y="721" text-anchor="middle" class="sans bs">appended to the end of the queue</text>
+    <rect x="320" y="680" width="250" height="52" rx="12" fill="none" stroke="#d97706" stroke-width="4" class="hl hB" opacity="0"/>
+  </g>
+  <text x="307" y="772" text-anchor="middle" class="sans note">Only the last step writes state. Every rejection changes nothing.</text>
+
+  <circle r="7" fill="#16a34a" class="tok tA"/>
+  <circle r="7" fill="#d97706" class="tok tB"/>
+  <circle r="7" fill="#dc2626" class="tok tC"/>
+
+  <!-- ================= 3. DROP & PROMOTE ================= -->
+  <rect x="610" y="256" width="566" height="560" rx="14" fill="#ffffff" stroke="#e2e8f0" stroke-width="1.5"/>
+  <text x="630" y="286" class="sans lane">3 · Drop &amp; promote</text>
+  <text x="790" y="286" class="mono route">DELETE …/enrollments/{learnerId}</text>
+
+  <line x1="780" y1="361" x2="780" y2="381" class="line" marker-end="url(#arr)"/>
+  <line x1="780" y1="431" x2="780" y2="451" class="line" marker-end="url(#arr)"/>
+  <line x1="780" y1="501" x2="780" y2="521" class="line" marker-end="url(#arr)"/>
+  <line x1="780" y1="571" x2="780" y2="583" class="line" marker-end="url(#arr)"/>
+  <text x="788" y="376" class="sans lbl">yes</text>
+  <text x="788" y="446" class="sans lbl">yes</text>
+
+  <g class="sans">
+    <rect x="650" y="315" width="260" height="46" rx="23" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="780" y="343" text-anchor="middle" class="step">Request valid and known?</text>
+    <rect x="650" y="385" width="260" height="46" rx="23" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="780" y="413" text-anchor="middle" class="step">Learner enrolled?</text>
+    <rect x="650" y="455" width="260" height="46" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.4"/>
+    <text x="780" y="483" text-anchor="middle" class="step">Remove enrollment: seat opens</text>
+    <rect x="650" y="455" width="260" height="46" rx="10" fill="none" stroke="#0891b2" stroke-width="4" class="hl seat" opacity="0"/>
+    <rect x="650" y="525" width="260" height="46" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.4"/>
+    <text x="780" y="553" text-anchor="middle" class="step">Scan waitlist, earliest first</text>
+  </g>
+
+  <line x1="910" y1="338" x2="941" y2="338" class="line" marker-end="url(#arr)"/>
+  <line x1="910" y1="408" x2="941" y2="408" class="line" marker-end="url(#arr)"/>
+  <text x="925" y="331" text-anchor="middle" class="sans lbl">no</text>
+  <text x="925" y="401" text-anchor="middle" class="sans lbl">no</text>
+  <g class="mono">
+    <rect x="945" y="318" width="205" height="40" rx="10" class="err" stroke-width="1.4"/>
+    <text x="1047" y="342" text-anchor="middle" class="chip errT">400 / 404 · bad or unknown id</text>
+    <rect x="945" y="388" width="205" height="40" rx="10" class="err" stroke-width="1.4"/>
+    <text x="1047" y="412" text-anchor="middle" class="chip errT">409 · NOT_ENROLLED</text>
+  </g>
+
+  <!-- waitlist slots -->
+  <g class="sans">
+    <rect x="650" y="590" width="120" height="56" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="710" y="612" text-anchor="middle" class="step" style="font-weight:600">#1 dave</text>
+    <text x="710" y="632" text-anchor="middle" class="bs">ineligible: skip, keep</text>
+    <rect x="784" y="590" width="120" height="56" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="844" y="612" text-anchor="middle" class="step" style="font-weight:600">#2 erin</text>
+    <text x="844" y="632" text-anchor="middle" class="bs">eligible: promote</text>
+    <rect x="918" y="590" width="120" height="56" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/>
+    <text x="978" y="612" text-anchor="middle" class="step" style="font-weight:600">#3 …</text>
+    <text x="978" y="632" text-anchor="middle" class="bs">keeps waiting</text>
+    <text x="1100" y="612" text-anchor="middle" class="lbl">earliest</text>
+    <text x="1100" y="628" text-anchor="middle" class="lbl">→ latest</text>
+
+    <rect x="650" y="590" width="120" height="56" rx="10" fill="#fee2e2" fill-opacity="0.35" stroke="#dc2626" stroke-width="3" class="hl skip" opacity="0"/>
+    <rect x="784" y="590" width="120" height="56" rx="10" fill="#dcfce7" fill-opacity="0.35" stroke="#16a34a" stroke-width="3" class="hl elig" opacity="0"/>
+  </g>
+  <rect width="128" height="64" rx="12" fill="none" stroke="#0891b2" stroke-width="2.5" stroke-dasharray="6 4" class="tok scan"/>
+
+  <g class="mono">
+    <rect x="650" y="676" width="490" height="50" rx="12" class="ok" stroke-width="1.5"/>
+    <text x="895" y="697" text-anchor="middle" class="chip okT" style="font-size:12.5px">200 · DROPPED_AND_PROMOTED</text>
+    <text x="895" y="716" text-anchor="middle" class="sans bs">earliest eligible learner takes the seat</text>
+    <rect x="650" y="676" width="490" height="50" rx="12" fill="none" stroke="#16a34a" stroke-width="4" class="hl hP" opacity="0"/>
+    <rect x="650" y="738" width="490" height="50" rx="12" class="wait" stroke-width="1.5"/>
+    <text x="895" y="759" text-anchor="middle" class="chip waitT" style="font-size:12.5px">200 · DROPPED_NO_ELIGIBLE_WAITLIST_CANDIDATE</text>
+    <text x="895" y="778" text-anchor="middle" class="sans bs">nobody on the waitlist is eligible, so the seat stays open</text>
+  </g>
+
+  <circle r="7" fill="#0891b2" class="tok tD"/>
+  <circle r="7" fill="#16a34a" class="tok tE"/>
+</svg>

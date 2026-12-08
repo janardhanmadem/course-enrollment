@@ -127,6 +127,7 @@ course_enrollment/
 │   ├── api/                 # RegistrationControllerTest
 │   ├── domain/              # OfferingTest
 │   └── service/             # Enrollment, drop, query and concurrency tests; RegistrationFixtures
+├── docs/application-flow.svg   # animated flow diagram (README and §13)
 ├── AI-USAGE.md
 ├── IMPLEMENTATION-PLAN.md
 ├── README.md
@@ -657,6 +658,15 @@ The AI-assisted engineering evidence is done when the submitted record shows act
 ## 13. Design Specification (as implemented)
 
 This section is the design specification deliverable (§2.2). It describes what was built; §3–§6 give the plan that led to it.
+
+![Animated application flow: request path through controller, service (one lock) and repository; enroll checks and their HTTP results; drop with FIFO promotion that skips ineligible learners but keeps them](docs/application-flow.svg)
+
+The diagram animates three things:
+1. A request passing through the layers (§13.1).
+2. The enrollment check order and its results (§13.3, §13.4).
+3. A drop, where the waitlist scan skips an ineligible learner but keeps them, then promotes the first eligible one (§13.6).
+
+If the viewer asks for reduced motion, the diagram is shown still.
 
 ### 13.1 Scope and boundary
 This covers one offering, held in memory, built with Java 21 and Spring Boot 4.2.0. No starter project was supplied. The skeleton came from Spring Initializr (Maven wrapper, `webmvc` and `validation`); everything else was written from scratch. Source is under `src/main/java/com/example/courseenrollment/`.

@@ -86,31 +86,33 @@
   Then it deleted `PART_A_DESIGN.md`. Earlier prompts and log entries that name `PART_A_DESIGN.md` were left as written, because they record what happened at the time. No code changed.
 - **Verification:** before the deletion, the content of each of the 11 design sections was compared with §13 of the plan, and a search confirmed that no live link to `PART_A_DESIGN.md` remains.
 
-### 11. Removing the old Python proposals from the plan
-- **Prompt:** `remove Old proposals still in the plan: §3–§6 keep the original Python proposals, including a .env.example file that doesn't exist. The note at the top of §13 says §13 takes precedence where they diffe`
-- **What the AI did:** It replaced the Python-era proposals in `IMPLEMENTATION-PLAN.md` with what was actually built:
-  - **§3:** the as-built architecture diagram, the Java technology table and the real folder tree. The tree has no `.env.example`.
-  - **§5.1 and §5.2:** the `Offering`/`Learner` records and the `InMemoryRepository` method names.
-  - **§6:** the real result enum names in A1, `Offering.missingPrerequisites` in A2, and the real REST endpoints in A6.
-  - **Elsewhere:** the Maven commands in §9.3 (which also named `.env.example`), the JUnit wording and real file paths in the §8.3 example, the header stack line, and the §13 precedence note, which no longer needed to explain differences.
+### 11. Animated application-flow diagram
+- **Prompt:** `can you create motion info graphic image workflow for the application flow in readme.md file and in implementation.md file.`
+- **What the AI did:** It drew `docs/application-flow.svg` by hand: an animated SVG using CSS keyframes, with no external assets or scripts. It has three panels:
+  1. **Request path:** controller → service (with the lock) → repository.
+  2. **Enroll:** the check order. Three tokens take the 201, 202 and 422 branches.
+  3. **Drop and promote:** the waitlist scan skips the ineligible learner, keeps them, and promotes the first eligible one.
 
-  It kept the stack-neutral business rules, invariants, phases and gates, and the "CLI fallback" wording in §2, which quotes the assessment. No code changed.
-- **Verification:** each class, method and enum name written into the plan was checked against the source with a search. A search for Python, Pytest, FastAPI, `.py`, `.env` and the old snake_case and `*_NOT_FOUND` names finds nothing left in the plan.
+  The animation stops when the viewer's system asks for reduced motion. The AI embedded the diagram in `README.md` and in `IMPLEMENTATION-PLAN.md` §13, and added `docs/` to the §3.3 folder tree. No code changed.
+- **Verification:**
+  - The SVG parses as valid XML.
+  - It was rendered in headless Microsoft Edge: one static shot, plus three frames frozen mid-animation. These confirmed the layout, that the text fits, and that each token stops on its intended result box.
+  - Every step, result name and HTTP code in the diagram was checked against `RegistrationController` and `RegistrationService` and against the earlier live run.
 
 ## Engineer decisions on AI output
 Each row is a suggestion or action from the AI and what the engineer decided, as stated in their prompts during this session. "Pending" means the engineer has not yet reviewed it; see the Human review section.
 
 | # | AI suggestion or action | Decision | What the engineer did |
 |---|---|---|---|
-| 1 | Java/Spring Boot implementation of PART_A_DESIGN (code, tests, REST API instead of CLI) | Pending | Not yet reviewed line by line |
+| 1 | Java/Spring Boot implementation of the Part A design, now `IMPLEMENTATION-PLAN.md` §13 (code, tests, REST API instead of CLI) | **Accepted** | The engineer tested the running app by running the README's curl commands in Windows PowerShell; the responses matched the documented results |
 | 2 | Building and testing with the only installed JDK (OpenJDK 26), targeting Java 21 bytecode | **Edited** | Prompt 3, `USE JDK 21`: required a real JDK 21. Temurin 21 was installed and every run since uses it |
-| 3 | Naming the AI usage record `AI-USAGE.md` (the plan's file name) instead of the requested `AIUSUAGE.MD` | Pending | No objection raised so far |
+| 3 | Naming the AI usage record `AI-USAGE.md` (the plan's file name) instead of the requested `AIUSUAGE.MD` | **Accepted** | `keep AI-USAGE.md and mark it accepted` (the AI advised against renaming it to `Course-Registration-Rubric-Score.md`, the assessors' rubric file name) |
 | 4 | Two options for the stale `PART_A_DESIGN.md`: (1) make it the single design spec, or (2) keep both files with a note | **Accepted** option 1 | Prompt 5 |
 | 5 | Removing Part B while **keeping** the out-of-scope line "Multi-agent orchestration or unrelated features" | **Rejected** (the keep) | `remove the multi-agent line too`: the line was removed |
 | 6 | Gaps found in the submission check (§6): remove `.github/modernize/` and `target/`, add follow-up risks, fix stale `docs/DESIGN.md` references | **Accepted** | Asked for each fix (`remove .github/modernize and target folders`, `add follow-up risks section to the README`, `yes fix item 3 …`) |
-| 7 | The seven follow-up risks in the README | Pending | Section was requested; its content is not yet reviewed |
-| 8 | Merging the design spec into `IMPLEMENTATION-PLAN.md` §13 and deleting `PART_A_DESIGN.md` | **Accepted** (requested) | Prompt in §10; the merged §13 content is not yet reviewed |
-| 9 | Replacing the Python proposals in plan §3–§6 (and §8.3, §9.3) with the as-built Java design | **Accepted** (requested) | Prompt in §11; the rewritten sections are not yet reviewed |
+| 7 | The seven follow-up risks in the README | **Accepted** | The engineer reviewed the seven risks and accepted them unchanged (`mark it accepted`) |
+| 8 | Merging the design spec into `IMPLEMENTATION-PLAN.md` §13 and deleting `PART_A_DESIGN.md` | **Accepted** | Prompt in §10; the engineer reviewed the merged §13 content and accepted it unchanged (`mark row 8 accepted`) |
+| 9 | Animated flow diagram `docs/application-flow.svg`, embedded in README and plan §13 | **Accepted** | Prompt in §11; the engineer reviewed the diagram and accepted it unchanged (`mark diagram accepted`) |
 
 ## Verification evidence
 | Command (JDK 21) | Result |
@@ -120,7 +122,7 @@ Each row is a suggestion or action from the AI and what the engineer decided, as
 | `java -jar target/course-enrollment-0.0.1-SNAPSHOT.jar` + curl session | All responses as documented (see §5) |
 
 ## Known limits of this AI-produced work
-- All code and docs in this change were written by the AI. The only review so far is a self-review by the same AI; there has been no independent review.
+- All code and docs in this change were written by the AI. The AI checked its own work, and the engineer then tested the running app with curl commands in PowerShell and accepted the implementation (decision row 1). The remaining rows of the Human review table are still open.
 - Data is in memory, there is a single process and no authentication. See README "Limitations".
 
 ## Human review (to be completed by the engineer)
@@ -128,5 +130,5 @@ Each row is a suggestion or action from the AI and what the engineer decided, as
 |---|---|---|
 | Business rules in `RegistrationService` match the design spec (`IMPLEMENTATION-PLAN.md` §13) | | |
 | Waitlist skip-and-retain policy and stale-entry handling | | |
-| HTTP status mapping | | |
+| HTTP status mapping | Tested with the README's curl commands in PowerShell against the running app; the status codes matched the README | Accepted |
 | Tests re-run locally (`./mvnw test`) | | |

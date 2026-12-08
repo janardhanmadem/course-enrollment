@@ -5,6 +5,8 @@ A small service for **one course offering**. It enrolls eligible learners while 
 - Design: [IMPLEMENTATION-PLAN.md §13](IMPLEMENTATION-PLAN.md#13-design-specification-as-implemented)
 - AI usage record: [AI-USAGE.md](AI-USAGE.md)
 
+![Animated application flow: request path through controller, service (one lock) and repository; enroll checks and their HTTP results; drop with FIFO promotion that skips ineligible learners but keeps them](docs/application-flow.svg)
+
 ## Requirements
 - **JDK 21.** Point `JAVA_HOME` at it. You don't need Maven installed, because the bundled wrapper (`mvnw` / `mvnw.cmd`) downloads it.
 
