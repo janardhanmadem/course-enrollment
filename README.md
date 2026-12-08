@@ -21,12 +21,19 @@ $env:JAVA_HOME = "C:\path\to\jdk-21"
 Expected result: `Tests run: 80, Failures: 0, Errors: 0, Skipped: 0` and `BUILD SUCCESS`. No network or external service is needed after the first dependency download.
 
 ## Run
+Run these from the project folder, with `JAVA_HOME` set as above.
 ```bash
+# macOS / Linux / Git Bash
 ./mvnw spring-boot:run
 # or
-./mvnw package -DskipTests && java -jar target/course-enrollment-0.0.1-SNAPSHOT.jar
+./mvnw package -DskipTests && "$JAVA_HOME/bin/java" -jar target/course-enrollment-0.0.1-SNAPSHOT.jar
+
+# Windows PowerShell 5.1 (has no '&&')
+.\mvnw.cmd spring-boot:run
+# or
+.\mvnw.cmd package -DskipTests; if ($?) { & "$env:JAVA_HOME\bin\java.exe" -jar target\course-enrollment-0.0.1-SNAPSHOT.jar }
 ```
-The service listens on `http://localhost:8080`. On every start it is seeded from `src/main/resources/application.yml` with offering `CS101` (capacity 2, prerequisite `MATH100`). Learners `alice`, `bob`, `carol` and `erin` have completed `MATH100`; `dave` has not. **All state is in memory and is lost when the process stops.**
+The service listens on `http://localhost:8080`. If that port is taken, append `--server.port=8081` to the `java -jar` command, or use `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--server.port=8081"`. On every start it is seeded from `src/main/resources/application.yml` with offering `CS101` (capacity 2, prerequisite `MATH100`). Learners `alice`, `bob`, `carol` and `erin` have completed `MATH100`; `dave` has not. **All state is in memory and is lost when the process stops.**
 
 ## Example session
 ```bash
@@ -43,7 +50,54 @@ curl $B/offerings/CS101/learners/carol/status
 curl $B/offerings/CS101/learners/dave/eligibility
 curl -X PUT $B/learners/dave -H 'Content-Type: application/json' -d '{"completedPrerequisiteIds":["MATH100"]}'  # 204
 ```
-[IMPLEMENTATION-PLAN.md §13.3](IMPLEMENTATION-PLAN.md#133-api) has the full endpoint list and the HTTP status for each result.
+## HTTP status codes
+The HTTP code is the quick summary. The `status` field in the response body names the exact result, so two outcomes that share an HTTP code can still be told apart. There are two exceptions. The `/waitlist` endpoint returns the lists with no `status` field, and an empty 404 for an unknown course. Malformed requests return an RFC 9457 `ProblemDetail` body, whose numeric `status` is the HTTP code. Every code below was checked against the running app.
+
+### Enroll: `POST /api/v1/offerings/{id}/enrollments`
+| HTTP | Result (`status`) | Meaning | State changed? |
+|---|---|---|---|
+| **201 Created** | `ENROLLED` | A seat was free and the learner meets the prerequisites | Yes: learner enrolled |
+| **202 Accepted** | `WAITLISTED` | Course is full; learner added to the end of the waitlist (`waitlistPosition` is 1-based) | Yes: learner waitlisted |
+| **409 Conflict** | `ALREADY_ENROLLED` | Learner already holds a seat | No |
+| **409 Conflict** | `ALREADY_WAITLISTED` | Learner is already on the waitlist | No |
+| **422 Unprocessable Content** | `PREREQUISITES_NOT_MET` | Learner lacks prerequisites (listed in `missingPrerequisiteIds`); not enrolled or waitlisted | No |
+| **404 Not Found** | `UNKNOWN_OFFERING` / `UNKNOWN_LEARNER` | Course or learner does not exist | No |
+| **400 Bad Request** | `ProblemDetail` body | Blank or missing `learnerId`, or malformed JSON | No |
+| **400 Bad Request** | `INVALID_REQUEST` | Blank course ID in the URL | No |
+
+### Drop: `DELETE /api/v1/offerings/{id}/enrollments/{learnerId}`
+| HTTP | Result (`status`) | Meaning | State changed? |
+|---|---|---|---|
+| **200 OK** | `DROPPED_AND_PROMOTED` | Learner dropped; earliest eligible waitlisted learner got the seat (`promotedLearnerId`) | Yes |
+| **200 OK** | `DROPPED_NO_ELIGIBLE_WAITLIST_CANDIDATE` | Learner dropped; nobody on the waitlist is eligible, so the seat stays open | Yes |
+| **409 Conflict** | `NOT_ENROLLED` | Learner is not enrolled (for example a repeated drop, or a learner who is only waitlisted), so there is nothing to drop | No |
+| **404 Not Found** | `UNKNOWN_OFFERING` / `UNKNOWN_LEARNER` | Course or learner does not exist | No |
+| **400 Bad Request** | `INVALID_REQUEST` | Blank identifier | No |
+
+### Read-only queries (never change state)
+| Endpoint | 200 OK | 404 Not Found | 400 Bad Request |
+|---|---|---|---|
+| `GET /offerings/{id}` (summary) | `status: OK` with capacity and counts | `UNKNOWN_OFFERING` | `INVALID_REQUEST` |
+| `GET /offerings/{id}/waitlist` | Enrolled list and waitlist, in order | Unknown offering (empty body) | – |
+| `GET /offerings/{id}/learners/{learnerId}/eligibility` | `status: OK`, `eligible` true/false, `missingPrerequisiteIds` | `UNKNOWN_OFFERING` / `UNKNOWN_LEARNER` | `INVALID_REQUEST` |
+| `GET /offerings/{id}/learners/{learnerId}/status` | `status: OK`, `state` = `ENROLLED`, `WAITLISTED` (with position) or `NOT_REGISTERED` | `UNKNOWN_OFFERING` / `UNKNOWN_LEARNER` | `INVALID_REQUEST` |
+
+An ineligible learner still gets **200** from the eligibility query, because the query itself succeeded. The answer is in `eligible: false`.
+
+### Learner update (demo support): `PUT /api/v1/learners/{learnerId}`
+| HTTP | Meaning |
+|---|---|
+| **204 No Content** | Learner record created or replaced |
+| **400 Bad Request** (`ProblemDetail`) | Missing `completedPrerequisiteIds`, or malformed JSON |
+
+### Why these codes
+- **201 vs 202:** both mean the request was handled. 201 means a seat was granted now; 202 means accepted onto the waitlist, with the seat to come later.
+- **409 for duplicates and repeated drops:** the request is well-formed and the course and learner exist, but it conflicts with the current state (already enrolled, or already dropped). It is not 404, because nothing is missing, and not 200, because nothing happened. A retried drop whose first attempt succeeded also gets 409; see [Follow-up risks](#follow-up-risks).
+- **422 for prerequisites:** the request is valid, but a business rule rejects it.
+- **404:** the course or learner ID is unknown.
+- **400:** the request itself is malformed.
+
+[IMPLEMENTATION-PLAN.md §13.3](IMPLEMENTATION-PLAN.md#133-api) maps each endpoint to the service method it calls.
 
 ## Tests
 | Test class | Covers |
