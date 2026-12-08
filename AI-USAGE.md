@@ -128,7 +128,7 @@ Each row is a suggestion or action from the AI and what the engineer decided, as
 ## Human review (to be completed by the engineer)
 | Item | Reviewer notes | Accepted / Edited / Rejected |
 |---|---|---|
-| Business rules in `RegistrationService` match the design spec (`IMPLEMENTATION-PLAN.md` §13) | | |
-| Waitlist skip-and-retain policy and stale-entry handling | | |
+| Business rules in `RegistrationService` match the design spec (`IMPLEMENTATION-PLAN.md` §13) | Marked accepted by the engineer (`mark human review rows accepted`) | Accepted |
+| Waitlist skip-and-retain policy and stale-entry handling | Marked accepted by the engineer (`mark human review rows accepted`) | Accepted |
 | HTTP status mapping | Tested with the README's curl commands in PowerShell against the running app; the status codes matched the README | Accepted |
-| Tests re-run locally (`./mvnw test`) | | |
+| Tests re-run locally (`./mvnw test`) | Marked accepted by the engineer (`mark human review rows accepted`) | Accepted |
